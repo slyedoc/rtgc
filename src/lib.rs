@@ -1,5 +1,5 @@
-//! A simple garbage collector which collects resources that are dropped
-//! on a realtime thread and then safely deallocates them on another thread.
+//! A simple garbage collector which collects resources dropped on a
+//! realtime thread and safely deallocates them on another thread.
 //!
 //! The performance characteristics of the [`ArcRt`], [`OwnedRt`], and
 //! [`OwnedRtUnsized`] smart pointers are equivalant to [`Arc`]  when
@@ -126,9 +126,9 @@ impl CollectorState {
 }
 
 /// A trait which describes a garbage collector which collects resources
-/// that are dropped on a realtime thread and then safely deallocates them
-/// on another thread.
-pub trait Collector {
+/// dropped on a realtime thread and safely deallocates them on another
+/// thread.
+pub trait Collector: Send + Sync {
     /// Register this data with the garbage collector.
     fn register<T>(&self, data: Arc<T>)
     where
@@ -145,8 +145,8 @@ pub trait Collector {
         Arc<T>: StrongCount;
 }
 
-/// A simple garbage collector which collects resources that are dropped
-/// on a realtime thread and then safely deallocates them on another thread.
+/// A simple garbage collector which collects resources dropped on a
+/// realtime thread and safely deallocates them on another thread.
 ///
 /// This is the default collector for [`ArcRt`], [`OwnedRt`], and
 /// [`OwnedRtUnsized`].
@@ -412,14 +412,14 @@ impl<T: ?Sized + Send + 'static> OwnedRt<T> {
     pub fn get(&self) -> &T {
         // # Safety
         //
-        // `OwnedGc` doesn't implement `Clone`, and the internal `ArcRt` is hidden
+        // `OwnedRt` doesn't implement `Clone`, and the internal `ArcRt` is hidden
         // from the user, so the only two `ArcRt`s to the underlying data that can
         // exist are the one in this struct instance and the one stored in the
         // collector. The collector never uses the data (it only drops it), and so
         // it is gauranteed that the underlying data can only be accessed by one
         // thread at a time.
         //
-        // Also, `OwnedGc::get_mut` borrows `self` as mutable, ensuring that
+        // Also, `OwnedRt::get_mut` borrows `self` as mutable, ensuring that
         // mutable borrowing rules will be upheld.
         unsafe { &*UnsafeCell::get(&(*self.data).0) }
     }
@@ -428,14 +428,14 @@ impl<T: ?Sized + Send + 'static> OwnedRt<T> {
     pub fn get_mut(&mut self) -> &mut T {
         // # Safety
         //
-        // `OwnedGc` doesn't implement `Clone`, and the internal `ArcRt` is hidden
+        // `OwnedRt` doesn't implement `Clone`, and the internal `ArcRt` is hidden
         // from the user, so the only two `ArcRt`s to the underlying data that can
         // exist are the one in this struct instance and the one stored in the
         // collector. The collector never uses the data (it only drops it), and so
         // it is gauranteed that the underlying data can only be accessed by one
         // thread at a time.
         //
-        // Also, `OwnedGc::get_mut` borrows `self` as mutable, ensuring that
+        // Also, `OwnedRt::get_mut` borrows `self` as mutable, ensuring that
         // mutable borrowing rules will be upheld.
         unsafe { &mut *UnsafeCell::get(&(*self.data).0) }
     }
@@ -472,7 +472,7 @@ struct OwnedRtWrapper<T: ?Sized + Send + 'static>(UnsafeCell<T>);
 
 // # Safety
 //
-// `OwnedGc` doesn't implement `Clone`, and the internal `ArcRt` is hidden
+// `OwnedRt` doesn't implement `Clone`, and the internal `ArcRt` is hidden
 // from the user, so the only two `ArcRt`s to the underlying data that can
 // exist are the one in this struct instance and the one stored in the
 // collector. The collector never uses the data (it only drops it), and so
@@ -571,15 +571,15 @@ impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T> {
         //
         // The underlying data is pinned into place, so this pointer is always valid.
         //
-        // `OwnedUnsizedGc` doesn't implement `Clone`, and the internal `ArcRt` is
+        // `OwnedRtUnsized` doesn't implement `Clone`, and the internal `ArcRt` is
         // hidden from the user, so the only two `ArcRt`s to the underlying data that
         // can exist are the one in this struct instance and the one stored in the
         // collector. The collector never uses the data (it only drops it), and so
         // it is gauranteed that the underlying data can only be accessed by one
         // thread at a time.
         //
-        // Additionally, the internal `OwnedGc` is hidden from the user and never
-        // gets dereferenced, and `OwnedUnsizedGc::get_mut` borrows `self` as
+        // Additionally, the internal `OwnedRt` is hidden from the user and never
+        // gets dereferenced, and `OwnedRtUnsized::get_mut` borrows `self` as
         // mutable, so all mutable borrowing rules are gauranteed to be upheld.
         unsafe { self.ptr.as_ref() }
     }
@@ -590,19 +590,36 @@ impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T> {
         //
         // The underlying data is pinned into place, so this pointer is always valid.
         //
-        // `OwnedUnsizedGc` doesn't implement `Clone`, and the internal `ArcRt` is
+        // `OwnedRtUnsized` doesn't implement `Clone`, and the internal `ArcRt` is
         // hidden from the user, so the only two `ArcRt`s to the underlying data that
         // can exist are the one in this struct instance and the one stored in the
         // collector. The collector never uses the data (it only drops it), and so
         // it is gauranteed that the underlying data can only be accessed by one
         // thread at a time.
         //
-        // Additionally, the internal `OwnedGc` is hidden from the user and never
-        // gets dereferenced, and `OwnedUnsizedGc::get_mut` borrows `self` as
+        // Additionally, the internal `OwnedRt` is hidden from the user and never
+        // gets dereferenced, and `OwnedRtUnsized::get_mut` borrows `self` as
         // mutable, so all mutable borrowing rules are gauranteed to be upheld.
         unsafe { self.ptr.as_mut() }
     }
 }
+
+// # Safety
+//
+// `OwnedRtUnsized` doesn't implement `Clone`, and the internal `ArcRt` is
+// hidden from the user, so the only two `ArcRt`s to the underlying data that
+// can exist are the one in this struct instance and the one stored in the
+// collector. The collector never uses the data (it only drops it), and so
+// it is gauranteed that the underlying data can only be accessed by one
+// thread at a time.
+//
+// Additionally, the internal `OwnedRt` is hidden from the user and never
+// gets dereferenced, and `OwnedRtUnsized::get_mut` borrows `self` as
+// mutable, so all mutable borrowing rules are gauranteed to be upheld.
+//
+// Also, we specify that both the collector and the underlying data itself
+// must implement `Send`.
+unsafe impl<T: ?Sized + Send + 'static, C: Collector> Send for OwnedRtUnsized<T, C> {}
 
 impl<T: ?Sized + Send + 'static> Deref for OwnedRtUnsized<T> {
     type Target = T;

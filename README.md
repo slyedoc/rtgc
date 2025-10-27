@@ -4,13 +4,13 @@
 [![Crates.io](https://img.shields.io/crates/v/rtgc.svg)](https://crates.io/crates/rtgc)
 [![License](https://img.shields.io/crates/l/rtgc.svg)](https://codeberg.org/BillyDM/rtgc/src/branch/main/LICENSE)
 
-A simple garbage collector which collects resources that are dropped on a realtime thread and then safely deallocates them on another thread.
+A simple garbage collector which collects resources dropped on a realtime thread and safely deallocates them on another thread.
 
 The performance characteristics of the provided smart pointers are equivalant to `Arc` when reading (but constructing them is a bit more expensive).
 
 This crate also optionally supports `no_std` through the use of [`bevy_platform`](https://crates.io/crates/bevy_platform).
 
-> This crate is similar to [basedrop](https://crates.io/crates/basedrop), except that it uses a simpler algorithm which uses standard library types as much as possible to greatly reduce the amount of internal unsafe code. (It is also not susceptible to memory leaks.) The drawback is that the collection pass is a bit more expensive than basedrop's implementation.
+> This crate is similar to [basedrop](https://crates.io/crates/basedrop), except that it uses a simpler algorithm which makes use of standard library types as much as possible to greatly reduce the amount of internal unsafe code. (It is also not susceptible to memory leaks.) The drawback is that the collection pass is a bit more expensive than basedrop's implementation.
 
 ## Example
 

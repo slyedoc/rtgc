@@ -10,8 +10,8 @@ use crate::{
     ArcRt, Collector, CollectorState, OwnedRt, OwnedRtUnsized, OwnedRtWrapper, StrongCount,
 };
 
-/// A simple garbage collector which collects resources that are dropped
-/// on a realtime thread and then safely deallocates them on another thread.
+/// A simple garbage collector which collects resources dropped on a
+/// realtime thread and safely deallocates them on another thread.
 ///
 /// Unlike [`GlobalRtGc`](crate::GlobalRtGc), this version does not
 /// use global statics.
@@ -123,8 +123,8 @@ impl Default for LocalRtGc {
 }
 
 /// A handle to a [`LocalRtGc`] garbage collector which collects
-/// resources that are dropped on a realtime thread and then safely
-/// deallocates them on another thread.
+/// resources dropped on a realtime thread and safely deallocates
+/// them on another thread.
 pub struct LocalRtGcHandle {
     shared_state: Arc<CollectorState>,
 }

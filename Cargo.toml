@@ -1,12 +1,12 @@
 [package]
 name = "rtgc"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT"
 authors = ["Billy Messenger <billydm@noreply.codeberg.org>"]
 readme = "README.md"
 repository = "https://codeberg.org/BillyDM/rtgc"
-description = "A simple garbage collector which collects resources that are dropped on a realtime thread and then safely deallocates them on another thread"
+description = "A simple garbage collector which collects resources dropped on a realtime thread and safely deallocates them on another thread"
 categories = ["data-structures", "multimedia::audio", "no-std"]
 keywords = ["realtime", "garbage", "collector", "gc"]
 
