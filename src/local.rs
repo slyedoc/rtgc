@@ -7,8 +7,11 @@ use std::sync::Arc;
 use bevy_platform::{prelude::Box, sync::Arc};
 
 use crate::{
-    ArcRt, Collector, CollectorState, OwnedRt, OwnedRtUnsized, OwnedRtWrapper, StrongCount,
+    ArcGc, Collector, CollectorState, OwnedGc, OwnedGcUnsized, OwnedGcWrapper, StrongCount,
 };
+
+// TODO: Add a single-threaded variant of LocalRtGc that doesn't rely
+// on Mutex?
 
 /// A simple garbage collector which collects resources dropped on a
 /// realtime thread and safely deallocates them on another thread.
@@ -16,8 +19,8 @@ use crate::{
 /// Unlike [`GlobalRtGc`](crate::GlobalRtGc), this version does not
 /// use global statics.
 ///
-/// The performance characteristics of the [`ArcRt`], [`OwnedRt`], and
-/// [`OwnedRtUnsized`] smart pointers are equivalant to [`Arc`]  when
+/// The performance characteristics of the [`ArcGc`], [`OwnedGc`], and
+/// [`OwnedGcUnsized`] smart pointers are equivalant to [`Arc`]  when
 /// reading (but constructing them is a bit more expensive).
 ///
 /// # Example
@@ -28,9 +31,9 @@ use crate::{
 /// let mut collector = LocalRtGc::new();
 /// let handle = collector.handle();
 ///
-/// let value_1 = ArcRt::new_loc(String::from("foo"), &handle);
-/// // Same as `ArcRt` but for `!Sync` data.
-/// let value_2 = OwnedRt::new_loc(String::from("bar"), &handle);
+/// let value_1 = ArcGc::new_loc(String::from("foo"), &handle);
+/// // Same as `ArcGc` but for `!Sync` data.
+/// let value_2 = OwnedGc::new_loc(String::from("bar"), &handle);
 ///
 /// // A simulated "realtime thread"
 /// let rt_thread = std::thread::spawn(move || {
@@ -87,7 +90,7 @@ impl LocalRtGc {
         self.shared_state.num_allocations()
     }
 
-    /// Collect and drop all unused [`ArcRt`] resources.
+    /// Collect and drop all unused [`ArcGc`] resources.
     pub fn collect(&mut self) {
         self.shared_state.collect();
     }
@@ -156,15 +159,15 @@ impl Clone for LocalRtGcHandle {
     }
 }
 
-impl<T: Send + Sync + 'static> ArcRt<T, LocalRtGc> {
-    /// Construct a new [`ArcRt`].
+impl<T: Send + Sync + 'static> ArcGc<T, LocalRtGc> {
+    /// Construct a new [`ArcGc`].
     ///
     /// ```
     /// # use rtgc::*;
     /// let collector = LocalRtGc::new();
     /// let handle = collector.handle();
     ///
-    /// let value: ArcRt<String, LocalRtGc> = ArcRt::new_loc(String::from("foo"), &handle);
+    /// let value: ArcGc<String, LocalRtGc> = ArcGc::new_loc(String::from("foo"), &handle);
     /// ```
     pub fn new_loc(value: T, handle: &LocalRtGcHandle) -> Self {
         let data = Arc::new(value);
@@ -180,8 +183,8 @@ impl<T: Send + Sync + 'static> ArcRt<T, LocalRtGc> {
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> ArcRt<T, LocalRtGc> {
-    /// Construct a new [`ArcRt`] with _unsized_ data, such as `[T]` or `dyn Trait`.
+impl<T: ?Sized + Send + Sync + 'static> ArcGc<T, LocalRtGc> {
+    /// Construct a new [`ArcGc`] with _unsized_ data, such as `[T]` or `dyn Trait`.
     ///
     /// ```
     /// # use rtgc::*;
@@ -189,7 +192,7 @@ impl<T: ?Sized + Send + Sync + 'static> ArcRt<T, LocalRtGc> {
     /// let collector = LocalRtGc::new();
     /// let handle = collector.handle();
     ///
-    /// let value_1: ArcRt<[f32], LocalRtGc> = ArcRt::new_unsized_loc(
+    /// let value_1: ArcGc<[f32], LocalRtGc> = ArcGc::new_unsized_loc(
     ///     || Arc::<[f32]>::from([1.0, 2.0, 3.0]),
     ///     &handle
     /// );
@@ -198,7 +201,7 @@ impl<T: ?Sized + Send + Sync + 'static> ArcRt<T, LocalRtGc> {
     /// struct Bar {}
     /// impl Foo for Bar {}
     ///
-    /// let value_2: ArcRt<dyn Foo, LocalRtGc> = ArcRt::new_unsized_loc(
+    /// let value_2: ArcGc<dyn Foo, LocalRtGc> = ArcGc::new_unsized_loc(
     ///     || Arc::new(Bar {}) as Arc<dyn Foo>,
     ///     &handle
     /// );
@@ -217,8 +220,8 @@ impl<T: ?Sized + Send + Sync + 'static> ArcRt<T, LocalRtGc> {
     }
 }
 
-impl ArcRt<dyn Any + Send + Sync + 'static, LocalRtGc> {
-    /// Construct a type-erased [`ArcRt`].
+impl ArcGc<dyn Any + Send + Sync + 'static, LocalRtGc> {
+    /// Construct a type-erased [`ArcGc`].
     ///
     /// ```
     /// # use rtgc::*;
@@ -227,11 +230,11 @@ impl ArcRt<dyn Any + Send + Sync + 'static, LocalRtGc> {
     /// let collector = LocalRtGc::new();
     /// let handle = collector.handle();
     ///
-    /// let value: ArcRt<dyn Any + Send + Sync + 'static, LocalRtGc> =
-    ///     ArcRt::new_any_loc(String::new(), &handle);
+    /// let value: ArcGc<dyn Any + Send + Sync + 'static, LocalRtGc> =
+    ///     ArcGc::new_any_loc(String::new(), &handle);
     /// ```
     pub fn new_any_loc<T: Send + Sync + 'static>(value: T, handle: &LocalRtGcHandle) -> Self {
-        ArcRt::<dyn Any + Send + Sync + 'static, LocalRtGc>::new_unsized_loc(
+        ArcGc::<dyn Any + Send + Sync + 'static, LocalRtGc>::new_unsized_loc(
             || {
                 let a: Arc<dyn Any + Send + Sync + 'static> = Arc::new(value);
                 a
@@ -241,17 +244,17 @@ impl ArcRt<dyn Any + Send + Sync + 'static, LocalRtGc> {
     }
 }
 
-impl<T: Send + 'static> OwnedRt<T, LocalRtGc> {
-    /// Construct a new [`OwnedRt`].
+impl<T: Send + 'static> OwnedGc<T, LocalRtGc> {
+    /// Construct a new [`OwnedGc`].
     pub fn new_loc(value: T, handle: &LocalRtGcHandle) -> Self {
         Self {
-            data: ArcRt::<_, LocalRtGc>::new_loc(OwnedRtWrapper(UnsafeCell::new(value)), handle),
+            data: ArcGc::<_, LocalRtGc>::new_loc(OwnedGcWrapper(UnsafeCell::new(value)), handle),
         }
     }
 }
 
-impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T, LocalRtGc> {
-    /// Construct a new [`OwnedRtUnsized`] with _unsized_ data, such as `[T]` or `dyn Trait`.
+impl<T: ?Sized + Send + 'static> OwnedGcUnsized<T, LocalRtGc> {
+    /// Construct a new [`OwnedGcUnsized`] with _unsized_ data, such as `[T]` or `dyn Trait`.
     ///
     /// ```
     /// # use rtgc::*;
@@ -259,7 +262,7 @@ impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T, LocalRtGc> {
     /// let collector = LocalRtGc::new();
     /// let handle = collector.handle();
     ///
-    /// let value_1: OwnedRtUnsized<[f32], LocalRtGc> = OwnedRtUnsized::new_unsized_loc(
+    /// let value_1: OwnedGcUnsized<[f32], LocalRtGc> = OwnedGcUnsized::new_unsized_loc(
     ///     vec![0.0, 1.0, 2.0].into_boxed_slice(),
     ///     &handle
     /// );
@@ -268,7 +271,7 @@ impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T, LocalRtGc> {
     /// struct Bar {}
     /// impl Foo for Bar {}
     ///
-    /// let value_2: OwnedRtUnsized<dyn Foo, LocalRtGc> = OwnedRtUnsized::new_unsized_loc(
+    /// let value_2: OwnedGcUnsized<dyn Foo, LocalRtGc> = OwnedGcUnsized::new_unsized_loc(
     ///     Box::new(Bar {}),
     ///     &handle
     /// );
@@ -278,7 +281,7 @@ impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T, LocalRtGc> {
         let ptr = NonNull::from_ref(pinned.deref());
 
         Self {
-            _owned: OwnedRt::<_, LocalRtGc>::new_loc(pinned, handle),
+            _owned: OwnedGc::<_, LocalRtGc>::new_loc(pinned, handle),
             ptr,
         }
     }
@@ -295,7 +298,7 @@ mod test {
 
         assert_eq!(collector.num_allocations(), 0);
 
-        let value = ArcRt::new_loc(1, &handle);
+        let value = ArcGc::new_loc(1, &handle);
 
         assert_eq!(collector.num_allocations(), 1);
         assert_eq!(collector.any_dropped(), false);
@@ -326,7 +329,7 @@ mod test {
 
         assert_eq!(collector.num_allocations(), 0);
 
-        let value = ArcRt::new_unsized_loc(|| Arc::<[i32]>::from([1, 2, 3]), &handle);
+        let value = ArcGc::new_unsized_loc(|| Arc::<[i32]>::from([1, 2, 3]), &handle);
 
         assert_eq!(collector.num_allocations(), 1);
         assert_eq!(collector.any_dropped(), false);

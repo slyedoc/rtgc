@@ -1,8 +1,8 @@
 //! A simple garbage collector which collects resources dropped on a
 //! realtime thread and safely deallocates them on another thread.
 //!
-//! The performance characteristics of the [`ArcRt`], [`OwnedRt`], and
-//! [`OwnedRtUnsized`] smart pointers are equivalant to [`Arc`]  when
+//! The performance characteristics of the [`ArcGc`], [`OwnedGc`], and
+//! [`OwnedGcUnsized`] smart pointers are equivalant to [`Arc`]  when
 //! reading (but constructing them is a bit more expensive).
 //!
 //! # Example
@@ -10,9 +10,9 @@
 //! ```rust
 //! # use rtgc::*;
 //! # use std::time::Duration;
-//! let value_1 = ArcRt::new(String::from("foo"));
-//! // Same as `ArcRt` but for `!Sync` data.
-//! let value_2 = OwnedRt::new(String::from("bar"));
+//! let value_1 = ArcGc::new(String::from("foo"));
+//! // Same as `ArcGc` but for `!Sync` data.
+//! let value_2 = OwnedGc::new(String::from("bar"));
 //!
 //! // A simulated "realtime thread"
 //! let rt_thread = std::thread::spawn(move || {
@@ -135,7 +135,7 @@ pub trait Collector: Send + Sync {
         T: ?Sized + Send + Sync + 'static,
         Arc<T>: StrongCount;
 
-    /// Called in [`ArcRt`]'s `Drop` implementation.
+    /// Called in [`ArcGc`]'s `Drop` implementation.
     ///
     /// This can be used to indicate that garbage-collected
     /// items should be checked for pruning.
@@ -148,8 +148,8 @@ pub trait Collector: Send + Sync {
 /// A simple garbage collector which collects resources dropped on a
 /// realtime thread and safely deallocates them on another thread.
 ///
-/// This is the default collector for [`ArcRt`], [`OwnedRt`], and
-/// [`OwnedRtUnsized`].
+/// This is the default collector for [`ArcGc`], [`OwnedGc`], and
+/// [`OwnedGcUnsized`].
 ///
 /// This uses global statics, so registration and collection runs may block.
 /// If you need particular characteristics, consider using [`LocalRtGc`].
@@ -171,7 +171,7 @@ impl GlobalRtGc {
         GLOBAL_COLLECTOR.num_allocations()
     }
 
-    /// Collect and drop all unused [`ArcRt`] resources.
+    /// Collect and drop all unused [`ArcGc`] resources.
     pub fn collect() {
         GLOBAL_COLLECTOR.collect();
     }
@@ -210,12 +210,12 @@ impl<T: Send + Sync + ?Sized> StrongCount for Arc<T> {
 /// has its contents collected and later deallocated on another non-realtime
 /// thread.
 ///
-/// The performance characteristics of [`ArcRt`] are equivalant to [`Arc`]
-/// when reading (but constructing an [`ArcRt`] is a bit more expensive).
+/// The performance characteristics of [`ArcGc`] are equivalant to [`Arc`]
+/// when reading (but constructing an [`ArcGc`] is a bit more expensive).
 ///
-/// Equality checking between instances of [`ArcRt`] relies _only_ on
+/// Equality checking between instances of [`ArcGc`] relies _only_ on
 /// pointer equivalence. If you need to evaluate the equality of the
-/// values contained by [`ArcRt`], you'll need to be careful to ensure you
+/// values contained by [`ArcGc`], you'll need to be careful to ensure you
 /// explicitly take references of the inner data.
 ///
 /// # Example
@@ -223,7 +223,7 @@ impl<T: Send + Sync + ?Sized> StrongCount for Arc<T> {
 /// ```rust
 /// # use rtgc::*;
 /// # use std::time::Duration;
-/// let value: ArcRt<String> = ArcRt::new(String::from("foo"));
+/// let value: ArcGc<String> = ArcGc::new(String::from("foo"));
 ///
 /// // A simulated "realtime thread"
 /// let rt_thread = std::thread::spawn(move || {
@@ -244,17 +244,17 @@ impl<T: Send + Sync + ?Sized> StrongCount for Arc<T> {
 ///     std::thread::sleep(Duration::from_millis(15));
 /// }
 /// ```
-pub struct ArcRt<T: ?Sized + Send + Sync + 'static, C: Collector = GlobalRtGc> {
+pub struct ArcGc<T: ?Sized + Send + Sync + 'static, C: Collector = GlobalRtGc> {
     data: Arc<T>,
     collector: C,
 }
 
-impl<T: Send + Sync + 'static> ArcRt<T, GlobalRtGc> {
-    /// Construct a new [`ArcRt`].
+impl<T: Send + Sync + 'static> ArcGc<T, GlobalRtGc> {
+    /// Construct a new [`ArcGc`].
     ///
     /// ```
     /// # use rtgc::*;
-    /// let value: ArcRt<String> = ArcRt::new(String::from("foo"));
+    /// let value: ArcGc<String> = ArcGc::new(String::from("foo"));
     /// ```
     pub fn new(value: T) -> Self {
         let data = Arc::new(value);
@@ -268,13 +268,13 @@ impl<T: Send + Sync + 'static> ArcRt<T, GlobalRtGc> {
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> ArcRt<T, GlobalRtGc> {
-    /// Construct a new [`ArcRt`] with _unsized_ data, such as `[T]` or `dyn Trait`.
+impl<T: ?Sized + Send + Sync + 'static> ArcGc<T, GlobalRtGc> {
+    /// Construct a new [`ArcGc`] with _unsized_ data, such as `[T]` or `dyn Trait`.
     ///
     /// ```
     /// # use rtgc::*;
     /// # use std::sync::Arc;
-    /// let value_1: ArcRt<[f32]> = ArcRt::new_unsized(
+    /// let value_1: ArcGc<[f32]> = ArcGc::new_unsized(
     ///     || Arc::<[f32]>::from([1.0, 2.0, 3.0]),
     /// );
     ///
@@ -282,7 +282,7 @@ impl<T: ?Sized + Send + Sync + 'static> ArcRt<T, GlobalRtGc> {
     /// struct Bar {}
     /// impl Foo for Bar {}
     ///
-    /// let value_2: ArcRt<dyn Foo> = ArcRt::new_unsized(
+    /// let value_2: ArcGc<dyn Foo> = ArcGc::new_unsized(
     ///     || Arc::new(Bar {}) as Arc<dyn Foo>,
     /// );
     /// ```
@@ -298,25 +298,25 @@ impl<T: ?Sized + Send + Sync + 'static> ArcRt<T, GlobalRtGc> {
     }
 }
 
-impl ArcRt<dyn Any + Send + Sync + 'static, GlobalRtGc> {
-    /// Construct a type-erased [`ArcRt`].
+impl ArcGc<dyn Any + Send + Sync + 'static, GlobalRtGc> {
+    /// Construct a type-erased [`ArcGc`].
     ///
     /// ```
     /// # use rtgc::*;
     /// # use std::sync::Arc;
     /// # use std::any::Any;
-    /// let value: ArcRt<dyn Any + Send + Sync + 'static> =
-    ///     ArcRt::new_any(String::from("foo"));
+    /// let value: ArcGc<dyn Any + Send + Sync + 'static> =
+    ///     ArcGc::new_any(String::from("foo"));
     /// ```
     pub fn new_any<T: Send + Sync + 'static>(value: T) -> Self {
-        ArcRt::<dyn Any + Send + Sync + 'static, GlobalRtGc>::new_unsized(|| {
+        ArcGc::<dyn Any + Send + Sync + 'static, GlobalRtGc>::new_unsized(|| {
             let a: Arc<dyn Any + Send + Sync + 'static> = Arc::new(value);
             a
         })
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> ArcRt<T> {
+impl<T: ?Sized + Send + Sync + 'static> ArcGc<T> {
     /// A wrapper around [std::sync::Arc::ptr_eq].
     #[inline(always)]
     pub fn ptr_eq(this: &Self, other: &Self) -> bool {
@@ -324,7 +324,7 @@ impl<T: ?Sized + Send + Sync + 'static> ArcRt<T> {
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> Deref for ArcRt<T> {
+impl<T: ?Sized + Send + Sync + 'static> Deref for ArcGc<T> {
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
@@ -332,13 +332,13 @@ impl<T: ?Sized + Send + Sync + 'static> Deref for ArcRt<T> {
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static, C: Collector> Drop for ArcRt<T, C> {
+impl<T: ?Sized + Send + Sync + 'static, C: Collector> Drop for ArcGc<T, C> {
     fn drop(&mut self) {
         self.collector.remove(&self.data);
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> Clone for ArcRt<T> {
+impl<T: ?Sized + Send + Sync + 'static> Clone for ArcGc<T> {
     fn clone(&self) -> Self {
         Self {
             data: Arc::clone(&self.data),
@@ -347,17 +347,17 @@ impl<T: ?Sized + Send + Sync + 'static> Clone for ArcRt<T> {
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> PartialEq for ArcRt<T> {
+impl<T: ?Sized + Send + Sync + 'static> PartialEq for ArcGc<T> {
     fn eq(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.data, &other.data)
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> Eq for ArcRt<T> {}
+impl<T: ?Sized + Send + Sync + 'static> Eq for ArcGc<T> {}
 
-impl<T: Debug + ?Sized + Send + Sync + 'static> Debug for ArcRt<T> {
+impl<T: Debug + ?Sized + Send + Sync + 'static> Debug for ArcGc<T> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        Debug::fmt(ArcRt::deref(&self), f)
+        Debug::fmt(ArcGc::deref(&self), f)
     }
 }
 
@@ -365,15 +365,15 @@ impl<T: Debug + ?Sized + Send + Sync + 'static> Debug for ArcRt<T> {
 /// its contents collected and later deallocated on another non-realtime
 /// thread.
 ///
-/// The performance characteristics of [`OwnedRt`] are equivalant to [`Arc`]
-/// when reading (but constructing an [`OwnedRt`] is a bit more expensive).
+/// The performance characteristics of [`OwnedGc`] are equivalant to [`Arc`]
+/// when reading (but constructing an [`OwnedGc`] is a bit more expensive).
 ///
 /// # Example
 ///
 /// ```rust
 /// # use rtgc::*;
 /// # use std::time::Duration;
-/// let value: OwnedRt<String> = OwnedRt::new(String::from("foo"));
+/// let value: OwnedGc<String> = OwnedGc::new(String::from("foo"));
 ///
 /// // A simulated "realtime thread"
 /// let rt_thread = std::thread::spawn(move || {
@@ -394,32 +394,32 @@ impl<T: Debug + ?Sized + Send + Sync + 'static> Debug for ArcRt<T> {
 ///     std::thread::sleep(Duration::from_millis(15));
 /// }
 /// ```
-pub struct OwnedRt<T: ?Sized + Send + 'static, C: Collector = GlobalRtGc> {
-    data: ArcRt<OwnedRtWrapper<T>, C>,
+pub struct OwnedGc<T: ?Sized + Send + 'static, C: Collector = GlobalRtGc> {
+    data: ArcGc<OwnedGcWrapper<T>, C>,
 }
 
-impl<T: Send + 'static> OwnedRt<T, GlobalRtGc> {
-    /// Construct a new [`OwnedRt`].
+impl<T: Send + 'static> OwnedGc<T, GlobalRtGc> {
+    /// Construct a new [`OwnedGc`].
     pub fn new(value: T) -> Self {
         Self {
-            data: ArcRt::<_, GlobalRtGc>::new(OwnedRtWrapper(UnsafeCell::new(value))),
+            data: ArcGc::<_, GlobalRtGc>::new(OwnedGcWrapper(UnsafeCell::new(value))),
         }
     }
 }
 
-impl<T: ?Sized + Send + 'static> OwnedRt<T> {
+impl<T: ?Sized + Send + 'static> OwnedGc<T> {
     /// Get an immutable reference to the owned value.
     pub fn get(&self) -> &T {
         // # Safety
         //
-        // `OwnedRt` doesn't implement `Clone`, and the internal `ArcRt` is hidden
-        // from the user, so the only two `ArcRt`s to the underlying data that can
+        // `OwnedGc` doesn't implement `Clone`, and the internal `ArcGc` is hidden
+        // from the user, so the only two `ArcGc`s to the underlying data that can
         // exist are the one in this struct instance and the one stored in the
         // collector. The collector never uses the data (it only drops it), and so
         // it is gauranteed that the underlying data can only be accessed by one
         // thread at a time.
         //
-        // Also, `OwnedRt::get_mut` borrows `self` as mutable, ensuring that
+        // Also, `OwnedGc::get_mut` borrows `self` as mutable, ensuring that
         // mutable borrowing rules will be upheld.
         unsafe { &*UnsafeCell::get(&(*self.data).0) }
     }
@@ -428,66 +428,66 @@ impl<T: ?Sized + Send + 'static> OwnedRt<T> {
     pub fn get_mut(&mut self) -> &mut T {
         // # Safety
         //
-        // `OwnedRt` doesn't implement `Clone`, and the internal `ArcRt` is hidden
-        // from the user, so the only two `ArcRt`s to the underlying data that can
+        // `OwnedGc` doesn't implement `Clone`, and the internal `ArcGc` is hidden
+        // from the user, so the only two `ArcGc`s to the underlying data that can
         // exist are the one in this struct instance and the one stored in the
         // collector. The collector never uses the data (it only drops it), and so
         // it is gauranteed that the underlying data can only be accessed by one
         // thread at a time.
         //
-        // Also, `OwnedRt::get_mut` borrows `self` as mutable, ensuring that
+        // Also, `OwnedGc::get_mut` borrows `self` as mutable, ensuring that
         // mutable borrowing rules will be upheld.
         unsafe { &mut *UnsafeCell::get(&(*self.data).0) }
     }
 }
 
-impl<T: Send + 'static> OwnedRt<T> {
+impl<T: Send + 'static> OwnedGc<T> {
     /// Swap the internal value with the given one.
     pub fn swap(&mut self, data: &mut T) {
         core::mem::swap(self.get_mut(), data);
     }
 }
 
-impl<T: ?Sized + Send + 'static> Deref for OwnedRt<T> {
+impl<T: ?Sized + Send + 'static> Deref for OwnedGc<T> {
     type Target = T;
     fn deref(&self) -> &Self::Target {
         self.get()
     }
 }
 
-impl<T: ?Sized + Send + 'static> DerefMut for OwnedRt<T> {
+impl<T: ?Sized + Send + 'static> DerefMut for OwnedGc<T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         self.get_mut()
     }
 }
 
-impl<T: Debug + ?Sized + Send + 'static> Debug for OwnedRt<T> {
+impl<T: Debug + ?Sized + Send + 'static> Debug for OwnedGc<T> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         Debug::fmt(self.get(), f)
     }
 }
 
 #[repr(transparent)]
-struct OwnedRtWrapper<T: ?Sized + Send + 'static>(UnsafeCell<T>);
+struct OwnedGcWrapper<T: ?Sized + Send + 'static>(UnsafeCell<T>);
 
 // # Safety
 //
-// `OwnedRt` doesn't implement `Clone`, and the internal `ArcRt` is hidden
-// from the user, so the only two `ArcRt`s to the underlying data that can
+// `OwnedGc` doesn't implement `Clone`, and the internal `ArcGc` is hidden
+// from the user, so the only two `ArcGc`s to the underlying data that can
 // exist are the one in this struct instance and the one stored in the
 // collector. The collector never uses the data (it only drops it), and so
 // it is gauranteed that the underlying data can only be accessed by one
 // thread at a time.
-unsafe impl<T: ?Sized + Send + 'static> Sync for OwnedRtWrapper<T> {}
+unsafe impl<T: ?Sized + Send + 'static> Sync for OwnedGcWrapper<T> {}
 
 /// A realtime-safe `!Sync` resource that when dropped, automatically has
 /// its contents collected and later deallocated on another non-realtime thread.
 ///
-/// This is similar to [`OwnedRt`], except that it avoids double-indirection for
+/// This is similar to [`OwnedGc`], except that it avoids double-indirection for
 /// boxed types.
 ///
-/// The performance characteristics of [`OwnedRtUnsized`] are equivalant to [`Arc`]
-/// when reading (but constructing an [`OwnedRtUnsized`] is a bit more expensive).
+/// The performance characteristics of [`OwnedGcUnsized`] are equivalant to [`Arc`]
+/// when reading (but constructing an [`OwnedGcUnsized`] is a bit more expensive).
 ///
 /// TODO: This is a workaround until
 /// [`CoerceUnsized`](https://doc.rust-lang.org/std/ops/trait.CoerceUnsized.html)
@@ -498,7 +498,7 @@ unsafe impl<T: ?Sized + Send + 'static> Sync for OwnedRtWrapper<T> {}
 /// ```rust
 /// # use rtgc::*;
 /// # use std::time::Duration;
-/// let value_1: OwnedRtUnsized<[f32]> = OwnedRtUnsized::new_unsized(
+/// let value_1: OwnedGcUnsized<[f32]> = OwnedGcUnsized::new_unsized(
 ///     vec![0.0, 1.0, 2.0].into_boxed_slice(),
 /// );
 ///
@@ -506,7 +506,7 @@ unsafe impl<T: ?Sized + Send + 'static> Sync for OwnedRtWrapper<T> {}
 /// struct Bar {}
 /// impl Foo for Bar {}
 ///
-/// let value_2: OwnedRtUnsized<dyn Foo> = OwnedRtUnsized::new_unsized(
+/// let value_2: OwnedGcUnsized<dyn Foo> = OwnedGcUnsized::new_unsized(
 ///     Box::new(Bar {}),
 /// );
 ///
@@ -530,18 +530,18 @@ unsafe impl<T: ?Sized + Send + 'static> Sync for OwnedRtWrapper<T> {}
 ///     std::thread::sleep(Duration::from_millis(15));
 /// }
 /// ```
-pub struct OwnedRtUnsized<T: ?Sized + Send + 'static, C: Collector = GlobalRtGc> {
-    _owned: OwnedRt<Pin<Box<T>>, C>,
+pub struct OwnedGcUnsized<T: ?Sized + Send + 'static, C: Collector = GlobalRtGc> {
+    _owned: OwnedGc<Pin<Box<T>>, C>,
     ptr: NonNull<T>,
 }
 
-impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T, GlobalRtGc> {
-    /// Construct a new [`OwnedRtUnsized`] with _unsized_ data, such as `[T]` or `dyn Trait`.
+impl<T: ?Sized + Send + 'static> OwnedGcUnsized<T, GlobalRtGc> {
+    /// Construct a new [`OwnedGcUnsized`] with _unsized_ data, such as `[T]` or `dyn Trait`.
     ///
     /// ```
     /// # use rtgc::*;
     /// # use std::sync::Arc;
-    /// let value_1: OwnedRtUnsized<[f32]> = OwnedRtUnsized::new_unsized(
+    /// let value_1: OwnedGcUnsized<[f32]> = OwnedGcUnsized::new_unsized(
     ///     vec![0.0, 1.0, 2.0].into_boxed_slice(),
     /// );
     ///
@@ -549,7 +549,7 @@ impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T, GlobalRtGc> {
     /// struct Bar {}
     /// impl Foo for Bar {}
     ///
-    /// let value_2: OwnedRtUnsized<dyn Foo> = OwnedRtUnsized::new_unsized(
+    /// let value_2: OwnedGcUnsized<dyn Foo> = OwnedGcUnsized::new_unsized(
     ///     Box::new(Bar {}),
     /// );
     /// ```
@@ -558,28 +558,28 @@ impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T, GlobalRtGc> {
         let ptr = NonNull::from_ref(pinned.deref());
 
         Self {
-            _owned: OwnedRt::new(pinned),
+            _owned: OwnedGc::new(pinned),
             ptr,
         }
     }
 }
 
-impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T> {
+impl<T: ?Sized + Send + 'static> OwnedGcUnsized<T> {
     /// Get an immutable reference to the owned value.
     pub fn get(&self) -> &T {
         // # Safety
         //
         // The underlying data is pinned into place, so this pointer is always valid.
         //
-        // `OwnedRtUnsized` doesn't implement `Clone`, and the internal `ArcRt` is
-        // hidden from the user, so the only two `ArcRt`s to the underlying data that
+        // `OwnedGcUnsized` doesn't implement `Clone`, and the internal `ArcGc` is
+        // hidden from the user, so the only two `ArcGc`s to the underlying data that
         // can exist are the one in this struct instance and the one stored in the
         // collector. The collector never uses the data (it only drops it), and so
         // it is gauranteed that the underlying data can only be accessed by one
         // thread at a time.
         //
-        // Additionally, the internal `OwnedRt` is hidden from the user and never
-        // gets dereferenced, and `OwnedRtUnsized::get_mut` borrows `self` as
+        // Additionally, the internal `OwnedGc` is hidden from the user and never
+        // gets dereferenced, and `OwnedGcUnsized::get_mut` borrows `self` as
         // mutable, so all mutable borrowing rules are gauranteed to be upheld.
         unsafe { self.ptr.as_ref() }
     }
@@ -590,15 +590,15 @@ impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T> {
         //
         // The underlying data is pinned into place, so this pointer is always valid.
         //
-        // `OwnedRtUnsized` doesn't implement `Clone`, and the internal `ArcRt` is
-        // hidden from the user, so the only two `ArcRt`s to the underlying data that
+        // `OwnedGcUnsized` doesn't implement `Clone`, and the internal `ArcGc` is
+        // hidden from the user, so the only two `ArcGc`s to the underlying data that
         // can exist are the one in this struct instance and the one stored in the
         // collector. The collector never uses the data (it only drops it), and so
         // it is gauranteed that the underlying data can only be accessed by one
         // thread at a time.
         //
-        // Additionally, the internal `OwnedRt` is hidden from the user and never
-        // gets dereferenced, and `OwnedRtUnsized::get_mut` borrows `self` as
+        // Additionally, the internal `OwnedGc` is hidden from the user and never
+        // gets dereferenced, and `OwnedGcUnsized::get_mut` borrows `self` as
         // mutable, so all mutable borrowing rules are gauranteed to be upheld.
         unsafe { self.ptr.as_mut() }
     }
@@ -606,35 +606,35 @@ impl<T: ?Sized + Send + 'static> OwnedRtUnsized<T> {
 
 // # Safety
 //
-// `OwnedRtUnsized` doesn't implement `Clone`, and the internal `ArcRt` is
-// hidden from the user, so the only two `ArcRt`s to the underlying data that
+// `OwnedGcUnsized` doesn't implement `Clone`, and the internal `ArcGc` is
+// hidden from the user, so the only two `ArcGc`s to the underlying data that
 // can exist are the one in this struct instance and the one stored in the
 // collector. The collector never uses the data (it only drops it), and so
 // it is gauranteed that the underlying data can only be accessed by one
 // thread at a time.
 //
-// Additionally, the internal `OwnedRt` is hidden from the user and never
-// gets dereferenced, and `OwnedRtUnsized::get_mut` borrows `self` as
+// Additionally, the internal `OwnedGc` is hidden from the user and never
+// gets dereferenced, and `OwnedGcUnsized::get_mut` borrows `self` as
 // mutable, so all mutable borrowing rules are gauranteed to be upheld.
 //
 // Also, we specify that both the collector and the underlying data itself
 // must implement `Send`.
-unsafe impl<T: ?Sized + Send + 'static, C: Collector> Send for OwnedRtUnsized<T, C> {}
+unsafe impl<T: ?Sized + Send + 'static, C: Collector> Send for OwnedGcUnsized<T, C> {}
 
-impl<T: ?Sized + Send + 'static> Deref for OwnedRtUnsized<T> {
+impl<T: ?Sized + Send + 'static> Deref for OwnedGcUnsized<T> {
     type Target = T;
     fn deref(&self) -> &Self::Target {
         self.get()
     }
 }
 
-impl<T: ?Sized + Send + 'static> DerefMut for OwnedRtUnsized<T> {
+impl<T: ?Sized + Send + 'static> DerefMut for OwnedGcUnsized<T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         self.get_mut()
     }
 }
 
-impl<T: Debug + ?Sized + Send + 'static> Debug for OwnedRtUnsized<T> {
+impl<T: Debug + ?Sized + Send + 'static> Debug for OwnedGcUnsized<T> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         Debug::fmt(self.get(), f)
     }
@@ -650,7 +650,7 @@ mod test {
 
         assert_eq!(GLOBAL_COLLECTOR.num_allocations(), 0);
 
-        let value = ArcRt::new(1);
+        let value = ArcGc::new(1);
 
         assert_eq!(GLOBAL_COLLECTOR.num_allocations(), 1);
         assert_eq!(GLOBAL_COLLECTOR.any_dropped(), false);
@@ -675,7 +675,7 @@ mod test {
 
         // Test unsized --------------------------------------------
 
-        let value = ArcRt::new_unsized(|| Arc::<[i32]>::from([1, 2, 3]));
+        let value = ArcGc::new_unsized(|| Arc::<[i32]>::from([1, 2, 3]));
 
         assert_eq!(GLOBAL_COLLECTOR.num_allocations(), 1);
         assert_eq!(GLOBAL_COLLECTOR.any_dropped(), false);

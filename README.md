@@ -18,9 +18,9 @@ This crate also optionally supports `no_std` through the use of [`bevy_platform`
 use std::time::Duration;
 use rtgc::*;
 
-let value_1 = ArcRt::new(String::from("foo"));
-// Same as `ArcRt` but for `!Sync` data.
-let value_2 = OwnedRt::new(String::from("bar"));
+let value_1 = ArcGc::new(String::from("foo"));
+// Same as `ArcGc` but for `!Sync` data.
+let value_2 = OwnedGc::new(String::from("bar"));
 
 // A simulated "realtime thread"
 let rt_thread = std::thread::spawn(move || {

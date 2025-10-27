@@ -1,6 +1,6 @@
 [package]
 name = "rtgc"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 authors = ["Billy Messenger <billydm@noreply.codeberg.org>"]
@@ -15,7 +15,7 @@ keywords = ["realtime", "garbage", "collector", "gc"]
 all-features = true
 
 [features]
-default = ["std"]
+default = ["std", "local_collector"]
 std = ["bevy_platform?/std"]
 # Enable the use of the `bevy_platform` crate for better `no_std`
 # compatibility across various platforms. This feature must be
