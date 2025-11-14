@@ -125,6 +125,14 @@ impl Default for LocalRtGc {
     }
 }
 
+impl Clone for LocalRtGc {
+    fn clone(&self) -> Self {
+        Self {
+            shared_state: Arc::clone(&self.shared_state),
+        }
+    }
+}
+
 /// A handle to a [`LocalRtGc`] garbage collector which collects
 /// resources dropped on a realtime thread and safely deallocates
 /// them on another thread.

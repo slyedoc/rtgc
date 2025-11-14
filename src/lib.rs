@@ -316,7 +316,7 @@ impl ArcGc<dyn Any + Send + Sync + 'static, GlobalRtGc> {
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> ArcGc<T> {
+impl<T: ?Sized + Send + Sync + 'static, C: Collector> ArcGc<T, C> {
     /// A wrapper around [std::sync::Arc::ptr_eq].
     #[inline(always)]
     pub fn ptr_eq(this: &Self, other: &Self) -> bool {
@@ -324,7 +324,7 @@ impl<T: ?Sized + Send + Sync + 'static> ArcGc<T> {
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> Deref for ArcGc<T> {
+impl<T: ?Sized + Send + Sync + 'static, C: Collector> Deref for ArcGc<T, C> {
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
@@ -338,7 +338,7 @@ impl<T: ?Sized + Send + Sync + 'static, C: Collector> Drop for ArcGc<T, C> {
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> Clone for ArcGc<T> {
+impl<T: ?Sized + Send + Sync + 'static, C: Collector + Clone> Clone for ArcGc<T, C> {
     fn clone(&self) -> Self {
         Self {
             data: Arc::clone(&self.data),
@@ -347,15 +347,15 @@ impl<T: ?Sized + Send + Sync + 'static> Clone for ArcGc<T> {
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> PartialEq for ArcGc<T> {
+impl<T: ?Sized + Send + Sync + 'static, C: Collector> PartialEq for ArcGc<T, C> {
     fn eq(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.data, &other.data)
     }
 }
 
-impl<T: ?Sized + Send + Sync + 'static> Eq for ArcGc<T> {}
+impl<T: ?Sized + Send + Sync + 'static, C: Collector> Eq for ArcGc<T, C> {}
 
-impl<T: Debug + ?Sized + Send + Sync + 'static> Debug for ArcGc<T> {
+impl<T: Debug + ?Sized + Send + Sync + 'static, C: Collector> Debug for ArcGc<T, C> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         Debug::fmt(ArcGc::deref(&self), f)
     }
@@ -407,7 +407,7 @@ impl<T: Send + 'static> OwnedGc<T, GlobalRtGc> {
     }
 }
 
-impl<T: ?Sized + Send + 'static> OwnedGc<T> {
+impl<T: ?Sized + Send + 'static, C: Collector> OwnedGc<T, C> {
     /// Get an immutable reference to the owned value.
     pub fn get(&self) -> &T {
         // # Safety
@@ -441,27 +441,27 @@ impl<T: ?Sized + Send + 'static> OwnedGc<T> {
     }
 }
 
-impl<T: Send + 'static> OwnedGc<T> {
+impl<T: Send + 'static, C: Collector> OwnedGc<T, C> {
     /// Swap the internal value with the given one.
     pub fn swap(&mut self, data: &mut T) {
         core::mem::swap(self.get_mut(), data);
     }
 }
 
-impl<T: ?Sized + Send + 'static> Deref for OwnedGc<T> {
+impl<T: ?Sized + Send + 'static, C: Collector> Deref for OwnedGc<T, C> {
     type Target = T;
     fn deref(&self) -> &Self::Target {
         self.get()
     }
 }
 
-impl<T: ?Sized + Send + 'static> DerefMut for OwnedGc<T> {
+impl<T: ?Sized + Send + 'static, C: Collector> DerefMut for OwnedGc<T, C> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         self.get_mut()
     }
 }
 
-impl<T: Debug + ?Sized + Send + 'static> Debug for OwnedGc<T> {
+impl<T: Debug + ?Sized + Send + 'static, C: Collector> Debug for OwnedGc<T, C> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         Debug::fmt(self.get(), f)
     }
@@ -564,7 +564,7 @@ impl<T: ?Sized + Send + 'static> OwnedGcUnsized<T, GlobalRtGc> {
     }
 }
 
-impl<T: ?Sized + Send + 'static> OwnedGcUnsized<T> {
+impl<T: ?Sized + Send + 'static, C: Collector> OwnedGcUnsized<T, C> {
     /// Get an immutable reference to the owned value.
     pub fn get(&self) -> &T {
         // # Safety
@@ -621,20 +621,20 @@ impl<T: ?Sized + Send + 'static> OwnedGcUnsized<T> {
 // must implement `Send`.
 unsafe impl<T: ?Sized + Send + 'static, C: Collector> Send for OwnedGcUnsized<T, C> {}
 
-impl<T: ?Sized + Send + 'static> Deref for OwnedGcUnsized<T> {
+impl<T: ?Sized + Send + 'static, C: Collector> Deref for OwnedGcUnsized<T, C> {
     type Target = T;
     fn deref(&self) -> &Self::Target {
         self.get()
     }
 }
 
-impl<T: ?Sized + Send + 'static> DerefMut for OwnedGcUnsized<T> {
+impl<T: ?Sized + Send + 'static, C: Collector> DerefMut for OwnedGcUnsized<T, C> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         self.get_mut()
     }
 }
 
-impl<T: Debug + ?Sized + Send + 'static> Debug for OwnedGcUnsized<T> {
+impl<T: Debug + ?Sized + Send + 'static, C: Collector> Debug for OwnedGcUnsized<T, C> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         Debug::fmt(self.get(), f)
     }

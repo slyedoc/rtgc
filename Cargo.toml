@@ -1,6 +1,6 @@
 [package]
 name = "rtgc"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 license = "MIT"
 authors = ["Billy Messenger <billydm@noreply.codeberg.org>"]
@@ -25,4 +25,6 @@ bevy_platform = ["dep:bevy_platform"]
 local_collector = []
 
 [dependencies]
-bevy_platform = { version = "0.17", default-features = false, features = ["alloc"], optional = true }
+bevy_platform = { version = "0.17", default-features = false, features = [
+    "alloc",
+], optional = true }
