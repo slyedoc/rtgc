@@ -5,13 +5,13 @@ use core::{
 
 use crate::{ArcGc, Collector, GlobalRtGc, OwnedGc};
 
-/// A triple buffer that can be used to send [`ArcGc`] data to a realtime thread.
+/// Create a new triple buffer that can be used to send [`ArcGc`] data to a realtime
+/// thread.
 ///
 /// This is similar to using an `spsc` ring buffer to send [`ArcGc`] data, except
-/// that the consumer only reads the latest value that was pushed by the producer,
-/// and the producer doesn't have to wait for the consumer to read the data before
-/// pushing new data. Useful if you don't care about old data being overwritten by
-/// new data before the consumer gets a chance to read the old data.
+/// that the consumer only reads the latest value that was pushed by the producer.
+/// The producer can overwrite previously pushed data without waiting for the
+/// consumer to read the previously pushed data.
 ///
 /// And unlike using the
 /// [`triple_buffer`](https://docs.rs/triple_buffer/latest/triple_buffer/index.html)
@@ -21,7 +21,7 @@ use crate::{ArcGc, Collector, GlobalRtGc, OwnedGc};
 /// The downside is that the producer must allocate a new data struct every time it
 /// wants to send new data, and the old data must later be deallocated in the garbage
 /// collector. As such, this is designed for use cases where writes are infrequent,
-/// and is especially useful when the data itself contains data on the heap (i.e.
+/// and is especially useful when the data itself contains heap-allocated data (i.e.
 /// `Vec`s).
 ///
 /// This uses the
@@ -82,10 +82,9 @@ pub fn arc_gc_triple_buffer<T: ?Sized + Send + Sync + 'static, C: Collector + Cl
 /// data to a realtime thread.
 ///
 /// This is similar to using an `spsc` ring buffer to send [`ArcGc`] data, except
-/// that the consumer only reads the latest value that was pushed by the producer,
-/// and the producer doesn't have to wait for the consumer to read the data before
-/// pushing new data. Useful if you don't care about old data being overwritten by
-/// new data before the consumer gets a chance to read the old data.
+/// that the consumer only reads the latest value that was pushed by the producer.
+/// The producer can overwrite previously pushed data without waiting for the
+/// consumer to read the previously pushed data.
 ///
 /// And unlike using the
 /// [`triple_buffer`](https://docs.rs/triple_buffer/latest/triple_buffer/index.html)
@@ -95,7 +94,7 @@ pub fn arc_gc_triple_buffer<T: ?Sized + Send + Sync + 'static, C: Collector + Cl
 /// The downside is that the producer must allocate a new data struct every time it
 /// wants to send new data, and the old data must later be deallocated in the garbage
 /// collector. As such, this is designed for use cases where writes are infrequent,
-/// and is especially useful when the data itself contains data on the heap (i.e.
+/// and is especially useful when the data itself contains heap-allocated data (i.e.
 /// `Vec`s).
 ///
 /// This uses the
@@ -152,6 +151,10 @@ pub struct ArcGcInput<T: ?Sized + Send + Sync + 'static, C: Collector = GlobalRt
 impl<T: ?Sized + Send + Sync + 'static, C: Collector> ArcGcInput<T, C> {
     /// Send a new [`ArcGc`] data struct to the [`ArcGcOutput`] counterpart.
     ///
+    /// The [`ArcGcOutput`] counterpart only reads the latest data that has been
+    /// written. Previously pushed data may be overwritten before the output has
+    /// a chance to read it.
+    ///
     /// This method is realtime safe (though note creating a new [`ArcGc`] is NOT
     /// realtime safe).
     pub fn write(&mut self, value: ArcGc<T, C>) {
@@ -171,10 +174,9 @@ impl<T: ?Sized + Send + Sync + 'static, C: Collector> Debug for ArcGcInput<T, C>
 /// data to a realtime thread.
 ///
 /// This is similar to using an `spsc` ring buffer to send [`ArcGc`] data, except
-/// that the consumer only reads the latest value that was pushed by the producer,
-/// and the producer doesn't have to wait for the consumer to read the data before
-/// pushing new data. Useful if you don't care about old data being overwritten by
-/// new data before the consumer gets a chance to read the old data.
+/// that the consumer only reads the latest value that was pushed by the producer.
+/// The producer can overwrite previously pushed data without waiting for the
+/// consumer to read the previously pushed data.
 ///
 /// And unlike using the
 /// [`triple_buffer`](https://docs.rs/triple_buffer/latest/triple_buffer/index.html)
@@ -184,7 +186,7 @@ impl<T: ?Sized + Send + Sync + 'static, C: Collector> Debug for ArcGcInput<T, C>
 /// The downside is that the producer must allocate a new data struct every time it
 /// wants to send new data, and the old data must later be deallocated in the garbage
 /// collector. As such, this is designed for use cases where writes are infrequent,
-/// and is especially useful when the data itself contains data on the heap (i.e.
+/// and is especially useful when the data itself contains heap-allocated data (i.e.
 /// `Vec`s).
 ///
 /// This uses the
@@ -261,14 +263,13 @@ impl<T: Debug + ?Sized + Send + Sync + 'static, C: Collector> Debug for ArcGcOut
     }
 }
 
-/// The input (producer) end to a triple buffer that is used to send [`OwnedGc`]
-/// data to a realtime thread.
+/// Create a new triple buffer that can be used to send [`OwnedGc`] data to a
+/// realtime thread.
 ///
 /// This is similar to using an `spsc` ring buffer to send [`OwnedGc`] data, except
-/// that the consumer only reads the latest value that was pushed by the producer,
-/// and the producer doesn't have to wait for the consumer to read the data before
-/// pushing new data. Useful if you don't care about old data being overwritten by
-/// new data before the consumer gets a chance to read the old data.
+/// that the consumer only reads the latest value that was pushed by the producer.
+/// The producer can overwrite previously pushed data without waiting for the
+/// consumer to read the previously pushed data.
 ///
 /// And unlike using the
 /// [`triple_buffer`](https://docs.rs/triple_buffer/latest/triple_buffer/index.html)
@@ -278,7 +279,7 @@ impl<T: Debug + ?Sized + Send + Sync + 'static, C: Collector> Debug for ArcGcOut
 /// The downside is that the producer must allocate a new data struct every time it
 /// wants to send new data, and the old data must later be deallocated in the garbage
 /// collector. As such, this is designed for use cases where writes are infrequent,
-/// and is especially useful when the data itself contains data on the heap (i.e.
+/// and is especially useful when the data itself contains heap-allocated data (i.e.
 /// `Vec`s).
 ///
 /// This uses the
@@ -317,7 +318,7 @@ impl<T: Debug + ?Sized + Send + Sync + 'static, C: Collector> Debug for ArcGcOut
 ///             // Get a mutable reference to the latest value in the buffer.
 ///             // (Note, any changes will be discarded if the input writes new
 ///             // data, so this is more for accessing pre-allocated data for
-///             // scratch buffers and such)
+///             // scratch buffers, or for taking ownership of the data.)
 ///             let mut latest = output.read_mut();
 ///             latest.scratch_buffer.clear();
 ///             latest.scratch_buffer.push(1.0);
@@ -360,10 +361,9 @@ pub fn owned_gc_triple_buffer<T: ?Sized + Send + 'static, C: Collector>(
 /// data to a realtime thread.
 ///
 /// This is similar to using an `spsc` ring buffer to send [`OwnedGc`] data, except
-/// that the consumer only reads the latest value that was pushed by the producer,
-/// and the producer doesn't have to wait for the consumer to read the data before
-/// pushing new data. Useful if you don't care about old data being overwritten by
-/// new data before the consumer gets a chance to read the old data.
+/// that the consumer only reads the latest value that was pushed by the producer.
+/// The producer can overwrite previously pushed data without waiting for the
+/// consumer to read the previously pushed data.
 ///
 /// And unlike using the
 /// [`triple_buffer`](https://docs.rs/triple_buffer/latest/triple_buffer/index.html)
@@ -373,7 +373,7 @@ pub fn owned_gc_triple_buffer<T: ?Sized + Send + 'static, C: Collector>(
 /// The downside is that the producer must allocate a new data struct every time it
 /// wants to send new data, and the old data must later be deallocated in the garbage
 /// collector. As such, this is designed for use cases where writes are infrequent,
-/// and is especially useful when the data itself contains data on the heap (i.e.
+/// and is especially useful when the data itself contains heap-allocated data (i.e.
 /// `Vec`s).
 ///
 /// This uses the
@@ -412,7 +412,7 @@ pub fn owned_gc_triple_buffer<T: ?Sized + Send + 'static, C: Collector>(
 ///             // Get a mutable reference to the latest value in the buffer.
 ///             // (Note, any changes will be discarded if the input writes new
 ///             // data, so this is more for accessing pre-allocated data for
-///             // scratch buffers and such)
+///             // scratch buffers, or for taking ownership of the data.)
 ///             let mut latest = output.read_mut();
 ///             latest.scratch_buffer.clear();
 ///             latest.scratch_buffer.push(1.0);
@@ -445,6 +445,10 @@ pub struct OwnedGcInput<T: ?Sized + Send + 'static, C: Collector = GlobalRtGc> {
 impl<T: ?Sized + Send + 'static, C: Collector> OwnedGcInput<T, C> {
     /// Send a new [`OwnedGc`] data struct to the [`OwnedGcOutput`] counterpart.
     ///
+    /// The [`OwnedGcOutput`] counterpart only reads the latest data that has been
+    /// written. Previously pushed data may be overwritten before the output has
+    /// a chance to read it.
+    ///
     /// This method is realtime safe (though note creating a new [`OwnedGc`] is NOT
     /// realtime safe).
     pub fn write(&mut self, value: OwnedGc<T, C>) {
@@ -466,10 +470,9 @@ impl<T: ?Sized + Send + Sync + 'static, C: Collector> Debug for OwnedGcInput<T, 
 /// data to a realtime thread.
 ///
 /// This is similar to using an `spsc` ring buffer to send [`OwnedGc`] data, except
-/// that the consumer only reads the latest value that was pushed by the producer,
-/// and the producer doesn't have to wait for the consumer to read the data before
-/// pushing new data. Useful if you don't care about old data being overwritten by
-/// new data before the consumer gets a chance to read the old data.
+/// that the consumer only reads the latest value that was pushed by the producer.
+/// The producer can overwrite previously pushed data without waiting for the
+/// consumer to read the previously pushed data.
 ///
 /// And unlike using the
 /// [`triple_buffer`](https://docs.rs/triple_buffer/latest/triple_buffer/index.html)
@@ -479,7 +482,7 @@ impl<T: ?Sized + Send + Sync + 'static, C: Collector> Debug for OwnedGcInput<T, 
 /// The downside is that the producer must allocate a new data struct every time it
 /// wants to send new data, and the old data must later be deallocated in the garbage
 /// collector. As such, this is designed for use cases where writes are infrequent,
-/// and is especially useful when the data itself contains data on the heap (i.e.
+/// and is especially useful when the data itself contains heap-allocated data (i.e.
 /// `Vec`s).
 ///
 /// This uses the
@@ -518,7 +521,7 @@ impl<T: ?Sized + Send + Sync + 'static, C: Collector> Debug for OwnedGcInput<T, 
 ///             // Get a mutable reference to the latest value in the buffer.
 ///             // (Note, any changes will be discarded if the input writes new
 ///             // data, so this is more for accessing pre-allocated data for
-///             // scratch buffers and such)
+///             // scratch buffers, or for taking ownership of the data.)
 ///             let mut latest = output.read_mut();
 ///             latest.scratch_buffer.clear();
 ///             latest.scratch_buffer.push(1.0);
@@ -562,7 +565,7 @@ impl<T: ?Sized + Send + 'static, C: Collector> OwnedGcOutput<T, C> {
     ///
     /// (Note, any changes will be discarded if the input writes new data,
     /// so this is more for accessing pre-allocated data for scratch
-    /// buffers and such.)
+    /// buffers and such, or for taking ownership of the data.)
     ///
     /// This method is realtime safe.
     pub fn read_mut<'a>(&'a mut self) -> RefMut<'a, T> {
