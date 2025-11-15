@@ -23,8 +23,11 @@ std = ["bevy_platform?/std"]
 bevy_platform = ["dep:bevy_platform"]
 # Enables the local collector
 local_collector = []
+# Enables the triple-buffering types for synching data
+triple_buffer = ["dep:triple_buffer"]
 
 [dependencies]
 bevy_platform = { version = "0.17", default-features = false, features = [
     "alloc",
 ], optional = true }
+triple_buffer = { version = "8.1", optional = true }

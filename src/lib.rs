@@ -69,6 +69,11 @@ mod local;
 #[cfg(feature = "local_collector")]
 pub use local::*;
 
+#[cfg(feature = "triple_buffer")]
+mod triple_buffer_gc;
+#[cfg(feature = "triple_buffer")]
+pub use triple_buffer_gc::*;
+
 struct CollectorState {
     registry: Mutex<Vec<Box<dyn StrongCount + 'static>>>,
     any_dropped: AtomicBool,
