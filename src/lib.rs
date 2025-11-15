@@ -5,6 +5,9 @@
 //! [`OwnedGcUnsized`] smart pointers are equivalant to [`Arc`]  when
 //! reading (but constructing them is a bit more expensive).
 //!
+//! This crate also contains optional triple buffer types for syncing
+//! data (enable with the `triple_buffer` feature).
+//!
 //! # Example
 //!
 //! ```rust

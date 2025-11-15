@@ -8,7 +8,9 @@ A simple garbage collector which collects resources dropped on a realtime thread
 
 The performance characteristics of the provided smart pointers are equivalant to `Arc` when reading (but constructing them is a bit more expensive).
 
-This crate also optionally supports `no_std` through the use of [`bevy_platform`](https://crates.io/crates/bevy_platform).
+This crate also contains optional triple buffer types for syncing data (enable with the `triple_buffer` feature).
+
+Optional support for `no_std` is provided through the use of [`bevy_platform`](https://crates.io/crates/bevy_platform).
 
 > This crate is similar to [basedrop](https://crates.io/crates/basedrop), except that it uses a simpler algorithm which makes use of standard library types as much as possible to greatly reduce the amount of internal unsafe code. (It is also not susceptible to memory leaks.) The drawback is that the collection pass is a bit more expensive than basedrop's implementation.
 
