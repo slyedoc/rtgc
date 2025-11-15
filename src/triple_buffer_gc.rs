@@ -150,8 +150,7 @@ pub struct ArcGcInput<T: ?Sized + Send + Sync + 'static, C: Collector = GlobalRt
 }
 
 impl<T: ?Sized + Send + Sync + 'static, C: Collector> ArcGcInput<T, C> {
-    /// Send a new [`ArcGc`] data struct to the [`ArcGcOutput`] counterpart
-    /// on the realtime thread.
+    /// Send a new [`ArcGc`] data struct to the [`ArcGcOutput`] counterpart.
     ///
     /// This method is realtime safe (though note creating a new [`ArcGc`] is NOT
     /// realtime safe).
@@ -444,10 +443,9 @@ pub struct OwnedGcInput<T: ?Sized + Send + 'static, C: Collector = GlobalRtGc> {
 }
 
 impl<T: ?Sized + Send + 'static, C: Collector> OwnedGcInput<T, C> {
-    /// Send a new [`OwnedGc`] data struct to the [`TbGcOutput`] counterpart
-    /// on the realtime thread.
+    /// Send a new [`OwnedGc`] data struct to the [`OwnedGcOutput`] counterpart.
     ///
-    /// This method is realtime safe (though note creating a new [`ArcGc`] is NOT
+    /// This method is realtime safe (though note creating a new [`OwnedGc`] is NOT
     /// realtime safe).
     pub fn write(&mut self, value: OwnedGc<T, C>) {
         self.input.write(OwnedGcCloneWrapper {
