@@ -15,7 +15,7 @@ keywords = ["realtime", "garbage", "collector", "gc"]
 all-features = true
 
 [features]
-default = ["std", "local_collector"]
+default = ["std"]
 std = ["bevy_platform?/std"]
 # Enable the use of the `bevy_platform` crate for better `no_std`
 # compatibility across various platforms. This feature must be
