@@ -46,3 +46,10 @@ for _ in 0..4 {
 ```
 
 You can also use a non-static collector with `LocalRtGc` (enabled in the `local_collector` feature).
+
+## Bevy support table
+
+| bevy | rtgc |
+|------|------|
+| 0.18 | 0.3  |
+| 0.17 | 0.2  |
