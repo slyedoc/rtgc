@@ -27,7 +27,7 @@ local_collector = []
 triple_buffer = ["dep:triple_buffer"]
 
 [dependencies]
-bevy_platform = { version = "0.18", default-features = false, features = [
+bevy_platform = { git = "https://github.com/bevyengine/bevy", branch = "main", default-features = false, features = [
     "alloc",
 ], optional = true }
 triple_buffer = { version = "8.1", optional = true }
